@@ -53,6 +53,37 @@
   openBtn.addEventListener('click', open);
   $('#replay').addEventListener('click', replay);
 
+  /* ---------------- background music ---------------- */
+  // Starts from the "Open invitation" tap (browsers block sound before that).
+  const music = $('#music'), musicBtn = $('#musicBtn');
+  let wanted = true, resumeOnReturn = false;   // wanted: false once the visitor pauses it
+
+  function showMusic() {
+    const on = !music.paused;
+    musicBtn.classList.toggle('playing', on);
+    musicBtn.setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+    musicBtn.title = on ? 'Pause music' : 'Play music';
+  }
+  function playMusic() {
+    const p = music.play();
+    if (p) p.catch(showMusic);   // blocked or file missing: the button stays on "play"
+  }
+  music.addEventListener('play', showMusic);
+  music.addEventListener('pause', showMusic);
+  openBtn.addEventListener('click', () => {
+    musicBtn.classList.add('on');
+    if (wanted && music.paused) playMusic();
+  });
+  musicBtn.addEventListener('click', () => {
+    wanted = music.paused;
+    if (wanted) playMusic(); else music.pause();
+  });
+  // hush when the visitor switches app or tab, carry on when they return
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { resumeOnReturn = !music.paused; music.pause(); }
+    else if (resumeOnReturn && wanted) playMusic();
+  });
+
   /* ---------------- countdown ---------------- */
   const pad = n => String(n).padStart(2, '0');
   function tick() {
